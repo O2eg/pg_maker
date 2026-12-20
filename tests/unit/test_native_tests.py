@@ -1,10 +1,18 @@
+import subprocess
+from functools import partial
 from types import SimpleNamespace
 
 import pytest
 
 from pg_maker.builders import native_tests
-from pg_maker.builders.autotools import regression_evidence, skip_policy
+from pg_maker.builders.autotools import (
+    INVENTORY_MAKE,
+    expected_inventory,
+    regression_evidence,
+    skip_policy,
+)
 from pg_maker.errors import CommandError
+from pg_maker.execution.build import BuildBranch
 from pg_maker.validation.upstream.partman import procedure_calls
 
 
@@ -87,6 +95,59 @@ def test_upstream_disabled_tests_require_matching_source_and_platform():
     source = "plan skip_all => 'test is Windows-specific';"
     assert skip_policy(windows, source, {"PORTNAME": "linux"}) == "test is Windows-specific"
     assert skip_policy(windows, source, {"PORTNAME": "win32"}) is None
+
+
+def test_pg19_inventory_includes_configured_plperl_gnumakefile(tmp_path):
+    source = tmp_path / "source"
+    obj = tmp_path / "obj"
+    (obj / "src").mkdir(parents=True)
+    (obj / "src/Makefile.global").write_text("MAJORVERSION = 19\nenable_tap_tests = yes\n")
+    makefiles = {
+        "src/test/Makefile": "SUBDIRS = regress recovery subscription authentication isolation\n"
+        "TAP_TESTS = 1\n",
+        "src/test/regress/Makefile": "$(error GNUmakefile must take precedence)\n",
+        "src/test/regress/GNUmakefile": "",
+        "src/interfaces/Makefile": "SUBDIRS = libpq\n",
+        "src/pl/Makefile": "SUBDIRS = plperl\n",
+        "src/pl/plperl/GNUmakefile": "REGRESS = plperl_setup plperl\n",
+    }
+    for path, content in makefiles.items():
+        file = source / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content)
+    (source / "src/test/regress/parallel_schedule").write_text("test: boolean\n")
+    (source / "src/test/t").mkdir()
+    (source / "src/test/t/check.pl").touch()
+
+    helper = tmp_path / "inventory.mk"
+    helper.write_text(INVENTORY_MAKE)
+
+    def command(argv, *, cwd):
+        # Map only the Docker helper mount. The executor selects the actual makefile.
+        argv[argv.index("/work/source/inventory.mk")] = str(helper)
+        log = tmp_path / "make.log"
+        with log.open("w") as stream:
+            subprocess.run(argv, cwd=cwd, stdout=stream, check=True)
+        return SimpleNamespace(stdout_log=log)
+
+    branch = SimpleNamespace(obj=obj, container_root=str(tmp_path), command=command)
+    inventory = expected_inventory(source, obj, partial(BuildBranch.query, branch))
+    assert {
+        "kind": "regression",
+        "directory": "src/pl/plperl",
+        "tests": ["plperl_setup", "plperl"],
+    } in inventory["suites"]
+
+
+def test_pg19_saslprep_skip_requires_opt_out_and_matching_upstream_script():
+    path = "src/test/modules/test_saslprep/t/001_saslprep_ranges.pl"
+    reason = "test saslprep not enabled in PG_TEST_EXTRA"
+    source = f'plan skip_all => "{reason}";'
+    config = {"MAJORVERSION": "19", "PG_TEST_EXTRA": "ssl libpq_encryption"}
+    assert skip_policy(path, source, config) == reason
+    assert skip_policy(path, "", config) is None
+    assert skip_policy(path, source, {**config, "MAJORVERSION": "18"}) is None
+    assert skip_policy(path, source, {**config, "PG_TEST_EXTRA": "saslprep"}) is None
 
 
 def test_rust_toolchain_cache_reuse_and_tamper_rebuild(tmp_path, monkeypatch):

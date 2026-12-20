@@ -37,6 +37,16 @@ def main():
         assert response["status"] == "succeeded", response
         run([binaries / "pg-maker", "init", directory / "project", "--with-doc"])
         run([binaries / "pg-maker", "validate", directory / "project/build.yaml"])
+        run(
+            [
+                binaries / "python",
+                "-c",
+                "from pg_maker.postgresql import recipe; "
+                "pg19 = recipe('19.0'); "
+                "assert pg19['reference'] == 'REL_19_0' and pg19['db_test_adapter'] == 'pg19'; "
+                "assert 'saslprep' in pg19['long_tests']",
+            ]
+        )
         profiles = json.loads(
             run(
                 [
@@ -62,7 +72,11 @@ assert variant['identity']['paths']['runtime_prefix'] == '/opt/postgresql-yc-clo
 assert variant['identity']['paths']['data_directory'] == '/var/lib/postgresql-yc-clone/16/data'
 assert variant['identity']['service'] == 'postgresql-yc-clone-16'
 assert variant['identity']['product_version'] == version
-assert all(p['deb_version'] == version + '-1.deb13' for p in variant['identity']['packages'])
+revision = {'16.14': 1, '16.15': 2}[version]
+deb_version = f'{version}-{revision}.deb13'
+assert all(p['deb_version'] == deb_version for p in variant['identity']['packages'])
+if version == '16.15':
+    assert variant['build']['options']['lz4'] is True
 assert {p['role']: p['name'] for p in variant['identity']['packages']} == {
     'server': 'postgresql-16-yc-clone',
     'client': 'postgresql-client-16-yc-clone',
@@ -131,6 +145,9 @@ c = load_config(root / 'build.yaml').data
 validate_build(c, 'verified')
 assert c['postgresql']['version'] == sys.argv[2]
 assert c['postgresql_recipe']['db_test_adapter'] == 'pg15'
+variant = c['variants'][0]
+assert variant['build']['options']['lz4'] is True
+assert all(p['deb_version'] == sys.argv[2] + '-2.deb13' for p in variant['identity']['packages'])
 assert c['defaults']['packaging']['standard_contrib'] is True
 assert c['defaults']['validation']['run_db_tests'] is True
 components = {x['metadata']['id']: x['spec'] for x in c['features'][0]['spec']['components']}

@@ -1,4 +1,4 @@
-"""Autotools execution policy and PostgreSQL 15/16/17/18 DB-test evidence adapters."""
+"""Autotools execution policy and PostgreSQL 15–19 DB-test evidence adapters."""
 
 from __future__ import annotations
 
@@ -144,7 +144,8 @@ def validate_build(config: dict, goal: str, *, run_db_tests: bool = True) -> Non
     if (
         run_db_tests
         and goal != "source"
-        and config["postgresql_recipe"]["db_test_adapter"] not in {"pg15", "pg16", "pg17", "pg18"}
+        and config["postgresql_recipe"]["db_test_adapter"]
+        not in {"pg15", "pg16", "pg17", "pg18", "pg19"}
     ):
         raise UnsupportedError(
             "DB-test evidence adapter is not implemented for this PostgreSQL major; "
@@ -244,6 +245,14 @@ def skip_policy(path: str, source: str, config: dict) -> str | None:
         and "xid_wraparound" not in config.get("PG_TEST_EXTRA", "").split()
     ):
         return "test xid_wraparound not enabled in PG_TEST_EXTRA"
+    saslprep_reason = "test saslprep not enabled in PG_TEST_EXTRA"
+    if (
+        path == "src/test/modules/test_saslprep/t/001_saslprep_ranges.pl"
+        and config.get("MAJORVERSION") == "19"
+        and "saslprep" not in config.get("PG_TEST_EXTRA", "").split()
+        and f'plan skip_all => "{saslprep_reason}";' in source
+    ):
+        return saslprep_reason
     if path == "src/interfaces/libpq/t/004_load_balance_dns.pl":
         return "Potentially unsafe test load_balance not enabled in PG_TEST_EXTRA"
     if (
@@ -281,10 +290,13 @@ def expected_inventory(source: Path, obj: Path, query, *, test_extra="") -> dict
         if directory in visited:
             continue
         visited.add(directory)
-        makefile = source / directory / "Makefile"
+        # GNU make prefers GNUmakefile. PL/Perl ships only that name.
+        makefile = source / directory / "GNUmakefile"
+        if not makefile.is_file():
+            makefile = source / directory / "Makefile"
         if not makefile.is_file():
             continue
-        values = query(directory)
+        values = query(directory, makefile.name)
         for child in values["SUBDIRS"].split():
             if child in {".", ".."} or "/" in child:
                 raise PreconditionError("unsupported configured SUBDIRS entry")

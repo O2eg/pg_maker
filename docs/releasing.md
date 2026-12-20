@@ -16,11 +16,11 @@ ruff format --check .
 python tools/generate_planning_schemas.py
 python tools/generate_publication_schemas.py
 git diff --exit-code -- src/pg_maker/schemas
-python tools/check_release.py --tag v0.5.0
+python tools/check_release.py --tag v0.7.0
 python -m pytest -q tests/unit tests/contracts
 python -m build
 python -m twine check --strict dist/*
-python tools/check_release.py --dist dist --tag v0.5.0
+python tools/check_release.py --dist dist --tag v0.7.0
 python tools/smoke_wheel.py dist/*.whl
 ```
 
@@ -34,10 +34,11 @@ and installed manuals outside the source tree. These checks do not start Postgre
 
 Tests workflow runs Python 3.10/3.12 unit/contracts, schema/lint/docs checks, distribution
 validation and isolated wheel installation on both Python versions, plus small Docker
-integration fixtures. Only the Python 3.12 job uploads release artifacts. Full
-PostgreSQL compilation is a manual workflow-dispatch job; database tests default to
-true and require an explicit false input to skip them. A Python release does not
-change PostgreSQL package qualification.
+integration fixtures. Only the Python 3.12 job uploads release artifacts.
+Manual dispatch also runs full package builds for PostgreSQL 18.1 and 19.0.
+Both jobs run database tests unless you set `run_db_tests` to `false`.
+See [CI diagnostics](interfaces/recovery.md) for the per-version artifacts.
+A Python release does not change PostgreSQL package qualification.
 
 ## Configure Trusted Publishing once
 
@@ -64,8 +65,8 @@ version tag matching the package:
 
 ```bash
 git push origin main
-git tag -a v0.5.0 -m "pg-maker 0.5.0"
-git push origin v0.5.0
+git tag -a v0.7.0 -m "pg-maker 0.7.0"
+git push origin v0.7.0
 ```
 
 publish.yml calls the same tests workflow on the tag. Both Python jobs validate

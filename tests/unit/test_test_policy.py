@@ -30,14 +30,29 @@ def branch_fixture(tmp_path, version="17.5"):
     )
 
 
-def test_long_policy_requires_non_skipped_evidence_for_every_declared_suite(tmp_path):
-    branch = branch_fixture(tmp_path)
-    policy = source_test_policy(branch.config, branch.variant["build"], "package")
+@pytest.mark.parametrize(
+    "version,notify_freeze",
+    [("17.7", False), ("17.8", True), ("18.1", False), ("18.2", True), ("19.0", True)],
+)
+@pytest.mark.parametrize("goal", ["package", "test-full"])
+def test_long_policy_requires_non_skipped_evidence_for_every_declared_suite(
+    tmp_path, version, notify_freeze, goal
+):
+    branch = branch_fixture(tmp_path, version)
+    branch.request.plan["spec"]["goal"] = goal
+    if goal == "test-full":
+        branch.config["defaults"]["validation"]["test_suites"] = ["standard"]
+    policy = source_test_policy(branch.config, branch.variant["build"], goal)
     paths = [
         "src/test/recovery/t/027_stream_regress.pl",
         "src/test/modules/xid_wraparound/t/001_emergency_vacuum.pl",
         "src/test/modules/xid_wraparound/t/002_limits.pl",
+        "src/test/modules/xid_wraparound/t/003_wraparounds.pl",
     ]
+    if notify_freeze:
+        paths.append("src/test/modules/xid_wraparound/t/004_notify_freeze.pl")
+    if version == "19.0":
+        paths.append("src/test/modules/test_saslprep/t/001_saslprep_ranges.pl")
     inventory = {
         "extra_tests": " ".join(policy["extra_tests"]),
         "suites": [{"kind": "tap", "path": p} for p in paths],
@@ -50,7 +65,27 @@ def test_long_policy_requires_non_skipped_evidence_for_every_declared_suite(tmp_
         ],
     }
     branch.report["test_policy"] = verify_source_test_policy(branch, inventory, world)
-    require_package_test_policy(branch)
+    if goal == "package":
+        require_package_test_policy(branch)
+    # A missing source file disappears from both discovery and check-world.
+    for missing in paths:
+        partial_inventory = {
+            **inventory,
+            "suites": [s for s in inventory["suites"] if s["path"] != missing],
+        }
+        partial_world = {
+            **world,
+            "results": [r for r in world["results"] if r["suite"]["path"] != missing],
+        }
+        with pytest.raises(PreconditionError, match="long test") as exc:
+            verify_source_test_policy(branch, partial_inventory, partial_world)
+        assert exc.value.details["pattern"] == missing
+    # Extra scripts in a patched tree still need successful results.
+    extra = {"kind": "tap", "path": "src/test/modules/xid_wraparound/t/005_vendor.pl"}
+    with pytest.raises(PreconditionError, match="long test"):
+        verify_source_test_policy(
+            branch, {**inventory, "suites": [*inventory["suites"], extra]}, world
+        )
     world["results"][-1]["observed"]["skip_all"] = "disabled"
     with pytest.raises(PreconditionError, match="long test"):
         verify_source_test_policy(branch, inventory, world)

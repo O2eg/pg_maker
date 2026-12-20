@@ -33,6 +33,8 @@ def test_major_selection_and_documentation_are_pinned(project, version):
     assert selected["major"] == version_info(version)["major"]
     assert selected["documentation"]["format"] == "docbook-xml-4.5"
     assert selected["c_standard"] == ("c11" if version.startswith("19") else "c99")
+    if version == "19.0":
+        assert selected["reference"] == "REL_19_0"
     assert config["documentation"]["enabled"]
     requirements = environment_requirements(config)["environments"][0]
     assert requirements["tool_minimums"]["make"] == "4.0"
@@ -95,9 +97,10 @@ def test_beta_lock_and_plan_do_not_promise_database_qualification(project):
         validate_build(config, "verified", run_db_tests=True)
 
 
+@pytest.mark.parametrize("version", ["17.5", "19.0"])
 @pytest.mark.parametrize("openssl", [False, True])
-def test_pg17_supports_tested_builds_and_packages(project, openssl):
-    select_version(project, "17.5")
+def test_build_and_package_plans_include_required_suites(project, openssl, version):
+    select_version(project, version)
     manifest = load_yaml(project / "build.yaml")
     manifest["spec"]["build"] = {"options": {"openssl": openssl}}
     if not openssl:
@@ -107,17 +110,26 @@ def test_pg17_supports_tested_builds_and_packages(project, openssl):
     state, lock = resolved(project)
     assert state["status"] == "succeeded", state
     config = lock["spec"]["config"]
-    assert config["postgresql_recipe"]["db_test_adapter"] == "pg17"
+    assert config["postgresql_recipe"]["db_test_adapter"] == f"pg{version_info(version)['major']}"
     for goal in ("build", "package", "verified", "test-full"):
         validate_build(config, goal, run_db_tests=True)
         plan = build_plan(lock, goal=goal, run_db_tests=True)
         inventory = next(s for s in plan["spec"]["steps"] if s["kind"] == "expected_test_inventory")
         world = next(s for s in plan["spec"]["steps"] if s["kind"] == "test_source_world")
-        # PostgreSQL 17's 005_negotiate_encryption.pl otherwise skips its entire suite,
+        # 005_negotiate_encryption.pl otherwise skips its entire suite,
         # including configurations without OpenSSL.
         assert "libpq_encryption" in world["env"]["PG_TEST_EXTRA"].split()
         assert world["env"]["PG_TEST_EXTRA"] == inventory["env"]["PG_TEST_EXTRA"]
         assert "libpq_encryption" in inventory["parameters"]["test_policy"]["extra_tests"]
+        if version == "19.0":
+            extras = world["env"]["PG_TEST_EXTRA"].split()
+            for name in ("wal_consistency_checking", "xid_wraparound", "saslprep"):
+                assert (name in extras) == (goal == "test-full")
+
+
+@pytest.mark.parametrize("version", ["14.24", "19beta4", "19rc1", "19rc2"])
+def test_unsupported_source_test_versions_keep_their_guard(version):
+    assert recipe(version)["db_test_adapter"] == "unavailable"
 
 
 @pytest.mark.parametrize("line", [193, 198, 210])
@@ -171,8 +183,9 @@ def test_bundled_socket_patch_matches_the_source_specific_generator(tmp_path):
         ("19beta3", False),
         ("19beta4", True),
         ("19rc1", True),
-        ("19rc2", False),
-        ("19.0", False),
+        ("19rc2", True),
+        ("19.0", True),
+        ("19.1", False),
         ("18.6", False),
     ],
 )

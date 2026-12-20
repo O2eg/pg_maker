@@ -696,7 +696,7 @@ postgresql_major = obj(
         "meson_minimum": {"type": ["string", "null"]},
         "unavailable_options": arr(),
         "extra_tests": arr(),
-        "db_test_adapter": {"enum": ["unavailable", "pg15", "pg16", "pg17", "pg18"]},
+        "db_test_adapter": {"enum": ["unavailable", "pg15", "pg16", "pg17", "pg18", "pg19"]},
         "long_tests": arr(),
         "long_test_evidence": mapping(arr()),
         "documentation_input": {"enum": ["direct-entities", "expanded-xml"]},

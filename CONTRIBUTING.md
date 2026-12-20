@@ -27,9 +27,11 @@ and [interfaces](docs/interfaces/README.md).
 
 ## Tests and storage
 
-Unit/contract tests do not require PostgreSQL builds. Small Docker tests are opt-in;
-variables select already available images. A tiny development pipeline fixture needs
-an image with Make and the current non-root build user:
+Unit/contract tests do not require PostgreSQL builds. The test inventory fixture
+uses local GNU Make to read small makefiles, including the PL/Perl `GNUmakefile`.
+Small Docker tests are opt-in. Environment variables select available images.
+The development pipeline fixture needs an image with Make and the current
+non-root build user.
 
 ```bash
 PG_MAKER_DEVELOPMENT_IMAGE=sha256:FULL_IMAGE_ID .venv/bin/pytest -q tests/integration/test_development_pipeline.py
@@ -39,7 +41,12 @@ This checks failed extension builds, Git fixes, core/component reuse, debug exec
 and retention without starting a database. Other fixtures use PG_MAKER_DOCKER_IMAGE,
 PG_MAKER_BUILD_IMAGE, PG_MAKER_PREPARATION_IMAGE, PG_MAKER_PACKAGE_ENVIRONMENTS and
 PG_MAKER_DOC_ENVIRONMENTS. CI prepares its own fixture environments through
-`tools/ci_pipeline.py --fixtures-only`.
+`tools/ci_pipeline.py --fixtures-only`. To reproduce one manual CI package job
+with Docker, use a fresh work directory and select `18.1` or `19.0`.
+
+```bash
+.venv/bin/python tools/ci_pipeline.py --work /tmp/pg-maker-postgresql-19.0 --postgresql-version 19.0
+```
 
 Database builds run the standard core, contrib and extension suites by default.
 `test-full` adds the expensive core suites. The PG_MAKER_BUILD_LOCK integration

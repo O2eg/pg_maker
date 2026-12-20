@@ -30,6 +30,16 @@ def recipe(version: str) -> dict:
     if major not in catalog["majors"]:
         raise UnsupportedError("PostgreSQL major has no build recipe", details={"major": major})
     result = {**catalog["defaults"], **catalog["majors"][major]}
+    # The fourth XID test was backpatched to 17.8 and 18.2.
+    if (major == "17" and info["minor"] < 8) or (major == "18" and info["minor"] < 2):
+        result["long_test_evidence"]["xid_wraparound"].remove(
+            "src/test/modules/xid_wraparound/t/004_notify_freeze.pl"
+        )
+    # The PG19 test inventory was validated against the final release.
+    if major == "19" and info["stage"] is not None:
+        result["db_test_adapter"] = "unavailable"
+        result.pop("long_tests")
+        result.pop("long_test_evidence")
     if result["meson_minimum"] is not None:
         result["source_backends"] = [*result["source_backends"], "meson"]
     return {"major": info["major"], "revision": document["metadata"]["revision"], **result}

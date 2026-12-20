@@ -7,12 +7,16 @@ in `config/defaults.yaml`. The build UID/GID must match the non-root workspace o
 Without `--profile`, init selects PostgreSQL 18.1 / Debian 13 / x86_64, `my-feature`,
 and pg_stat_statements, pg_stat_kcache and pg_wait_sampling. YC profiles select
 PostgreSQL 15.18/15.19, 16.14/16.15, 17.10/17.11 or 18.4/18.6 with private ICU 70.1
-and their extension catalogs. PostgreSQL test adapters support majors 15/16/17/18;
-catalog majors 14/19 require explicit skipped-test builds.
+and their extension catalogs.
 Their binaries use `/opt/postgresql-yc-clone/<major>/bin`, PGDATA uses
 `/var/lib/postgresql-yc-clone/<major>/data`, and the unit is
 `postgresql-yc-clone-<major>.service`. Debug adds `-debug` to the major.
 YC server packages include headers and PGXS; generic defaults omit the SDK.
+
+Database tests support PostgreSQL 15–18 and stable 19.x releases. To select 19.0
+in the generic project, update both `spec.postgresql.version` and `spec.source`
+before preparing environments. PostgreSQL 14 and prereleases of PostgreSQL 19
+require explicit skipped-test builds.
 
 ```bash
 pg-maker validate build.yaml

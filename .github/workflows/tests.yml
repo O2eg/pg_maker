@@ -94,10 +94,15 @@ jobs:
           retention-days: 7
 
   postgresql:
+    name: PostgreSQL ${{ matrix.postgresql }}
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     needs: docker
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        postgresql: ['18.1', '19.0']
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -106,6 +111,7 @@ jobs:
       - run: python -m pip install -e '.[dev]'
       - name: Build PostgreSQL packages with tests by default
         env:
+          PG_VERSION: ${{ matrix.postgresql }}
           RUN_DB_TESTS: ${{ inputs.run_db_tests }}
           WITH_DOC: ${{ inputs.with_doc }}
         shell: bash
@@ -113,10 +119,11 @@ jobs:
           args=()
           if [ "$RUN_DB_TESTS" = false ]; then args+=(--skip-db-tests); fi
           if [ "$WITH_DOC" = true ]; then args+=(--with-doc); fi
-          python tools/ci_pipeline.py --work "${RUNNER_TEMP}/pg-maker-postgresql" "${args[@]}"
+          python tools/ci_pipeline.py --work "${RUNNER_TEMP}/pg-maker-postgresql-${PG_VERSION}" \
+            --postgresql-version "$PG_VERSION" "${args[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: postgresql-evidence
-          path: ${{ runner.temp }}/pg-maker-postgresql/exports
+          name: postgresql-evidence-${{ matrix.postgresql }}
+          path: ${{ runner.temp }}/pg-maker-postgresql-${{ matrix.postgresql }}/exports
           retention-days: 7

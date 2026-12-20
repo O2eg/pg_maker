@@ -19,7 +19,7 @@ def select(root, ids):
     path.write_text(yaml.safe_dump(feature, sort_keys=False))
 
 
-@pytest.mark.parametrize("version", ["14.24", "15.1", "16.1", "17.5", "18.1", "19beta4"])
+@pytest.mark.parametrize("version", ["14.24", "15.1", "16.1", "17.5", "18.1", "19beta4", "19.0"])
 def test_default_components_dependency_order_pins_and_documentation(tmp_path, version):
     initialize_project(tmp_path, with_doc=True)
     path = tmp_path / "build.yaml"

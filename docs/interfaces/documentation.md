@@ -204,23 +204,14 @@ spec:
 
 Also clear defaults common_changes, feature changes/rules and extra components for a
 pure upstream manual. Version-bounded catalog fixes still apply and appear in writer
-diffs. Example archive source:
-
-```yaml
-spec:
-  postgresql: {version: '14.24'}
-  source:
-    kind: archive
-    location: https://ftp.postgresql.org/pub/source/v14.24/postgresql-14.24.tar.bz2
-    sha256: sha256:a7fa7ed3d558172355f51406097a7bd4f6b473be80f311ef7cda96bf383d8897
-    strip_components: 1
-```
+diffs. See the [PostgreSQL 19.0 archive and checksum](postgresql.md#select-postgresql-190)
+for the matching `spec.postgresql` and `spec.source` fields in `build.yaml`.
 
 For a modified local tree, use a snapshot:
 
 ```yaml
 spec:
-  postgresql: {version: '19rc1'}
+  postgresql: {version: '19.0'}
   source:
     kind: snapshot
     path: /absolute/path/to/postgresql-source

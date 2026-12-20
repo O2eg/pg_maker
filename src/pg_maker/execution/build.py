@@ -237,7 +237,7 @@ class BuildBranch:
             self.handle = None
             self.context.event("environment_released", resources=[])
 
-    def query(self, directory):
+    def query(self, directory, filename):
         (self.obj / directory).mkdir(parents=True, exist_ok=True)
         result = self.command(
             [
@@ -245,7 +245,7 @@ class BuildBranch:
                 "--no-print-directory",
                 "-s",
                 "-f",
-                self.container_root + "/source/" + directory + "/Makefile",
+                f"{self.container_root}/source/{directory}/{filename}",
                 "-f",
                 "/work/source/inventory.mk",
                 "maker-inventory",

@@ -2,7 +2,7 @@ api_version: pg_maker/postgresql-catalog/v1
 kind: PostgreSQLCatalog
 metadata:
   id: upstream
-  revision: 2
+  revision: 4
 spec:
   # Upstream minima, not a claim that every compiler/library combination was tested.
   # OS package names and concrete compiler selections belong to PlatformRecipe.
@@ -78,7 +78,12 @@ spec:
       long_tests: [wal_consistency_checking, xid_wraparound]
       long_test_evidence:
         wal_consistency_checking: [src/test/recovery/t/027_stream_regress.pl]
-        xid_wraparound: [src/test/modules/xid_wraparound/t/*.pl]
+        xid_wraparound:
+          - src/test/modules/xid_wraparound/t/001_emergency_vacuum.pl
+          - src/test/modules/xid_wraparound/t/002_limits.pl
+          - src/test/modules/xid_wraparound/t/003_wraparounds.pl
+          - src/test/modules/xid_wraparound/t/004_notify_freeze.pl
+          - src/test/modules/xid_wraparound/t/*.pl
       documentation_input: expanded-xml
       documentation_fixes: []
       reference: REL_17_STABLE
@@ -94,7 +99,12 @@ spec:
       long_tests: [wal_consistency_checking, xid_wraparound]
       long_test_evidence:
         wal_consistency_checking: [src/test/recovery/t/027_stream_regress.pl]
-        xid_wraparound: [src/test/modules/xid_wraparound/t/*.pl]
+        xid_wraparound:
+          - src/test/modules/xid_wraparound/t/001_emergency_vacuum.pl
+          - src/test/modules/xid_wraparound/t/002_limits.pl
+          - src/test/modules/xid_wraparound/t/003_wraparounds.pl
+          - src/test/modules/xid_wraparound/t/004_notify_freeze.pl
+          - src/test/modules/xid_wraparound/t/*.pl
       documentation_input: expanded-xml
       documentation_fixes: []
       reference: REL_18_STABLE
@@ -106,12 +116,22 @@ spec:
       meson_minimum: '0.57.2'
       unavailable_options: []
       extra_tests: [libpq_encryption]
-      db_test_adapter: unavailable
+      db_test_adapter: pg19
+      long_tests: [wal_consistency_checking, xid_wraparound, saslprep]
+      long_test_evidence:
+        wal_consistency_checking: [src/test/recovery/t/027_stream_regress.pl]
+        xid_wraparound:
+          - src/test/modules/xid_wraparound/t/001_emergency_vacuum.pl
+          - src/test/modules/xid_wraparound/t/002_limits.pl
+          - src/test/modules/xid_wraparound/t/003_wraparounds.pl
+          - src/test/modules/xid_wraparound/t/004_notify_freeze.pl
+          - src/test/modules/xid_wraparound/t/*.pl
+        saslprep: [src/test/modules/test_saslprep/t/001_saslprep_ranges.pl]
       documentation_input: expanded-xml
       # The upstream HTML stylesheet uppercases IDs. %S and %s otherwise collide.
-      # No other source references the lowercase ID in these two releases.
+      # Through 19.0 the release notes reference only the uppercase ID.
       documentation_fixes:
-        - compatible_postgresql: '>=19.0b4,<=19.0rc1'
+        - compatible_postgresql: '>=19.0b4,<=19.0'
           document:
             api_version: pg_maker/doc-rules/v1
             kind: DocumentationRules
@@ -125,4 +145,4 @@ spec:
                   expect_matches: 1
                   attribute: id
                   text: app-psql-prompting-s-lc
-      reference: REL_19_RC1
+      reference: REL_19_0

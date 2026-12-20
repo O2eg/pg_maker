@@ -125,9 +125,14 @@ by checking the same tested artifacts and reconciling receiver state, including
 previous uploads; it does not rebuild PostgreSQL. If its source build failed,
 resume that build first, then its publisher. See [publication recovery](publication.md#gate-integrity-and-recovery).
 
-CI uses the public CLI through tools/ci_pipeline.py. Push/PR runs utility checks and
-small Docker fixtures. Manual workflow dispatch builds PostgreSQL with standard
-database suites by default; expensive core suites require test-full or a locked
-`test_suites: [standard, long]` policy. Failure/cancellation triggers targeted
-cancel and diagnostic export. Local script validation and remote workflow success are
-separate evidence. See [disk management](../development-storage.md).
+CI uses the public CLI through `tools/ci_pipeline.py`. Push and pull request runs
+include utility checks and small Docker fixtures. Manual dispatch also builds
+PostgreSQL 18.1 and 19.0 in separate jobs. Both run the standard database and
+installed-package tests by default. The `run_db_tests` and `with_doc` inputs apply
+to both jobs. Expensive core suites require `test-full` or a locked
+`test_suites: [standard, long]` policy.
+
+Failure or cancellation triggers targeted cleanup and diagnostic export. Look for
+`postgresql-evidence-18.1` and `postgresql-evidence-19.0` in the workflow artifacts.
+Local script validation and remote workflow success are separate evidence.
+See [disk management](../development-storage.md).

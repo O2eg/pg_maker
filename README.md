@@ -7,7 +7,7 @@ editing core/extension code and maintaining patch series.
 
 The bundled platform is **Debian 13 / amd64** with Autotools and release/debug builds.
 The PostgreSQL catalog covers **14–19**; database-test evidence adapters support
-**15, 16, 17 and 18**. Catalog support does not establish qualification of every build.
+**15–18 and stable 19.x**. Qualification depends on the tests run for each build.
 ARM64 database builds require additional platform/component adaptations. Standalone
 PGXS extensions support DEB and RPM packaging against an installed PostgreSQL SDK;
 see [extension packages](docs/interfaces/extensions.md). Database RPM distributions
@@ -118,6 +118,10 @@ and the normalized wheel filename. Pip supplies the TOML reader needed by Python
 | `--profile yc-17.11-icu70` | 17.11 | Private ICU 70.1 and the [PG17 extension catalog](docs/managed-17-icu70.md) |
 | `--profile yc-18.4-icu70` | 18.4 | Same ICU and extension recipes as `yc-18.6-icu70` |
 | `--profile yc-18.6-icu70` | 18.6 | Private ICU 70.1 and the [PG18 extension catalog](docs/managed-18-icu70.md) |
+
+To build PostgreSQL 19.0, use `init` without a profile, then set both `spec.postgresql`
+and `spec.source` in `build.yaml` using the [19.0 archive and checksum](docs/interfaces/postgresql.md#select-postgresql-190)
+before `env prepare` and `resolve`. The standard database tests run by default.
 
 Every YC profile targets managed physical binary compatibility, which remains
 **unverified**. See the [compatibility contract](docs/yc-clone-compatibility.md);
@@ -239,11 +243,11 @@ tests. Set `spec.validation.run_package_tests: true` before preparation/resolve 
 retain them when source tests are disabled. An external Nexus upload does not change qualification. Built-in publication requires
 successful installed-package tests even when source tests were intentionally skipped.
 
-`pg-maker test-full example/lock.json --operations example/operations` adds WAL consistency
-and, for PG17/18, XID wraparound suites. To require these before packaging, set
+`pg-maker test-full example/lock.json --operations example/operations` adds WAL consistency,
+XID wraparound (PG17–19) and SASLprep range tests (PG19). To require these before packaging, set
 `spec.validation.test_suites: [standard, long]` in `build.yaml` before resolve. Mandatory
 extra IDs belong in `spec.validation.required_tests`; missing evidence fails qualification.
-Majors 14/19 need explicit skipped-test builds until evidence adapters exist.
+PostgreSQL 14 and PostgreSQL 19 prereleases require explicit skipped-test builds.
 See [test policy and diagnostics](docs/interfaces/build.md) and [packaging](docs/interfaces/packaging.md).
 The [test-mode matrix](docs/interfaces/build.md#test-modes-and-publication) distinguishes
 standard builds, package-test-only rebuilds and completely untested packages.
@@ -262,6 +266,8 @@ The enabled default formats are HTML/man. Add `pdf` to `spec.formats` in
 The default HTML uses `sphinx_book_theme`; `html_backend: docbook` selects upstream
 DocBook output. Use `branding: none` for upstream branding. Inputs may be official
 archives, Git commits or snapshots of locally modified PostgreSQL sources.
+For PostgreSQL 19.0, use the [release archive and checksum](docs/interfaces/postgresql.md#select-postgresql-190)
+in `docs-project/build.yaml` after `init` and before `env prepare`.
 
 Russian output needs a complete, current external translation bundle. The standalone
 `sgml-writer` and `sgml-translate` commands use the same locked pipeline. The controller's

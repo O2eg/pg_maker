@@ -34,7 +34,7 @@ separates implemented behavior from remaining work. [Changelog](../CHANGELOG.md)
 records release and unreleased changes.
 
 Bundled targets are Debian 13 amd64. The catalog includes PostgreSQL 14–19;
-database-test adapters support 15/16/17/18. ARM64 needs additional recipes/helper changes.
+database-test adapters support 15–18 and stable 19.x releases. ARM64 needs additional recipes/helper changes.
 [Integrated publication](interfaces/publication.md) supports Nexus APT/YUM/Raw and
 filesystem receivers, durable recovery and post-build CI/CD execution. A successful skipped-test build remains unverified.
 
@@ -46,6 +46,7 @@ or architectures. Current YC paths are `/opt/postgresql-yc-clone/<major>` and
 `/var/lib/postgresql-yc-clone/<major>/data`; historical `/opt/test/...` paths below
 describe earlier artifacts and are not current installation instructions.
 
+- [PostgreSQL 19.0 tests, DEBs and DocBook HTML, 2026-12-20](validation/postgresql-19.0.md).
 - [PG16 qualification, 2026-11-05](managed-16-icu70-qualification-20261105.md).
 - [Standalone DEB/RPM extension qualification, 2026-11-10](validation/standalone-extensions-20261110.md).
 - [Publication qualification and review fixes, 2026-11-10](validation/publication-20261110.md).

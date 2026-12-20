@@ -270,7 +270,10 @@ def test_manpage_ownership_distinguishes_server_apis_and_libpq(tmp_path):
     assert not (staging / "opt/test/share/man/man1/ecpg.1").exists()
 
 
-def test_pg19_doc_fix_prevents_html_case_collision_and_preserves_release_link(book, tmp_path):
+@pytest.mark.parametrize("version", ["19beta4", "19rc1", "19rc2", "19.0"])
+def test_pg19_doc_fix_prevents_html_case_collision_and_preserves_release_link(
+    book, tmp_path, version
+):
     from pg_maker.postgresql import documentation_fixes, recipe
 
     (book / "ref").mkdir()
@@ -285,11 +288,11 @@ def test_pg19_doc_fix_prevents_html_case_collision_and_preserves_release_link(bo
         stream.write('\n<!ENTITY psql SYSTEM "ref/psql-ref.sgml">\n')
     path = book / "postgres.sgml"
     path.write_text(path.read_text().replace("</book>", "&psql;</book>"))
-    selected = recipe("19beta4")
+    selected = recipe(version)
     writer.apply(
         book,
         tmp_path / "fixed",
-        documentation_fixes("19beta4", selected),
+        documentation_fixes(version, selected),
         CONTEXT,
         assets={},
         branding=False,
@@ -297,5 +300,6 @@ def test_pg19_doc_fix_prevents_html_case_collision_and_preserves_release_link(bo
     raw = (tmp_path / "fixed/ref/psql-ref.sgml").read_text()
     ids = [n.attrs["id"].upper() for n in xml.parse(raw) if "id" in n.attrs]
     assert len(ids) == len(set(ids))
+    assert 'id="app-psql-prompting-S"' in raw
     assert 'linkend="app-psql-prompting-S"' in raw
     assert 'id="app-psql-prompting-s-lc"' in raw

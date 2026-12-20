@@ -33,6 +33,7 @@ def cli(*arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--postgresql-version", choices=("18.1", "19.0"))
     parser.add_argument("--fixtures-only", action="store_true")
     test_mode = parser.add_mutually_exclusive_group()
     test_mode.add_argument("--run-db-tests", dest="run_db_tests", action="store_true", default=True)
@@ -41,6 +42,14 @@ def main():
     args = parser.parse_args()
     root = args.work.absolute()
     cli("init", root)
+    if args.postgresql_version:
+        version = args.postgresql_version
+        manifest_path = root / "build.yaml"
+        manifest = yaml.safe_load(manifest_path.read_text())
+        manifest["metadata"]["name"] = "test-" + version.replace(".", "-")
+        manifest["spec"]["postgresql"]["version"] = version
+        manifest["spec"]["source"]["ref"] = "REL_" + version.replace(".", "_")
+        manifest_path.write_text(yaml.safe_dump(manifest))
     if args.fixtures_only or args.with_doc:
         profile_path = root / "config/documentation.yaml"
         profile = yaml.safe_load(profile_path.read_text())

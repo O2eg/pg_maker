@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-12-21
+
+- Pin the PostgreSQL 19 recipe to 19.0 and extend the DocBook fix for the
+  `psql` prompt anchors through 19.0. Enable standard database tests for stable
+  19.x builds and require WAL consistency, XID wraparound and SASLprep range
+  tests in the long suite. Resolve existing projects again to use the new recipe.
+- Require the complete XID test set for each PostgreSQL 17–19 release, including
+  when a modified source tree omits a script. Check PL/Perl discovery through
+  GNU Make and run manual CI package builds for both 18.1 and 19.0.
+- Enable LZ4 and bump the Debian package revision to 2 for the YC clone
+  profiles for PostgreSQL 15.18, 15.19 and 16.15. Fix utility tracking and
+  plan visibility in `pg_stat_query_plans` on PostgreSQL 15.
+
 ## 0.6.0 — 2026-11-11
 
 - Add read-only runtime preflight for planned PostgreSQL builds through

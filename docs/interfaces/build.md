@@ -20,8 +20,8 @@ acceptance and baseline, and reports unverified, db_tests=skipped and
 publication_eligible=false. `--run-db-tests`/true forces tests. None inherits a supplied
 plan or locked default. YAML changes require resolve. The effective boolean enters
 BuildPlan and its hash; a flag conflicting with a supplied plan fails before startup.
-Source evidence adapters support PostgreSQL 15, 16, 17 and 18. Other catalog majors require
-an explicit unverified development build until their adapters are implemented.
+Source evidence adapters support PostgreSQL 15–18 and stable 19.x releases.
+PostgreSQL 14 and PostgreSQL 19 prereleases require an explicit unverified development build.
 
 For an explicitly requested fast rebuild with installed-package checks, set
 `spec.validation.run_db_tests: false` and `spec.validation.run_package_tests: true`
@@ -60,11 +60,24 @@ build's qualification. See [publication](publication.md#gate-integrity-and-recov
 ### Expensive source suites
 
 `pg-maker test-full LOCK` (or `build LOCK --goal test-full`) runs all standard source
-suites and the expensive core extras: `wal_consistency_checking` for PostgreSQL 15/16/17/18,
-and `xid_wraparound` for PostgreSQL 17/18. PostgreSQL 16 has no xid_wraparound module.
+suites and the expensive core extras. These include `wal_consistency_checking` for
+PostgreSQL 15–19, `xid_wraparound` for 17–19 and `saslprep` for 19. In a standard
+19.0 run the upstream SASLprep range test reports an explicit skip. In a long run
+its TAP script must execute and pass along with the WAL and wraparound suites.
+
+The XID inventory must include `001_emergency_vacuum.pl`, `002_limits.pl` and
+`003_wraparounds.pl`. PostgreSQL 17.8+, 18.2+ and 19 also require
+`004_notify_freeze.pl`. A missing required script fails qualification even if
+`check-world` passes with the remaining files. Every additional TAP script
+discovered in `src/test/modules/xid_wraparound/t/` must also run and pass.
+
+Allow several GiB of scratch space for `xid_wraparound`. On tmpfs the database
+files also count against the container memory limit. Use a disk-backed workspace
+or size `spec.execution.limits.memory_bytes` in `config/defaults.yaml` accordingly.
+
 `validation.test_suites` defaults to `[standard]`. Selecting `[standard, long]` also
-requires the long suites for ordinary build/package/verified goals. `test-full` rejects skipped tests,
-exports source evidence, and does not produce packages. `verified` also forces tests;
+requires the long suites for ordinary build/package/verified goals. `test-full` rejects
+`--skip-db-tests` and exports source evidence without packages. `verified` also forces tests;
 ordinary tested `package` now provides the same package qualification path.
 
 `validation.required_tests` adds mandatory test IDs to the feature and ChangeSet
@@ -85,6 +98,10 @@ make → private prefix install → expected test inventory → check → world-
 install-world-bin → check-world → components/tests → acceptance → report. Baseline
 runs core check and component/acceptance checks without check-world, recording
 source_test_scope=baseline-core. Acceptance without baseline expectations is candidate-only.
+
+The inventory follows the configured `SUBDIRS` and reads `GNUmakefile` before
+`Makefile`, matching GNU make. When PL/Perl is enabled, its configured regression
+tests must be present in the `check-world` results.
 
 ## Diagnostic policy
 
